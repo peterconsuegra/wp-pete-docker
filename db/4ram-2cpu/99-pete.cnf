@@ -1,0 +1,88 @@
+[mysqld]
+# ─────────────────────────────────────────────────────────────────────────
+# Pete Panel – MariaDB tuning for a 4 GB / 2 vCPU host (MVP tier)
+# Core sizing for ~1GiB cgroup cap (container mem_limit ≈ 1024M)
+#   • InnoDB buffer pool = 384M (~38% of cap) — fits a few small
+#     WP/Laravel databases entirely in memory
+#   • Leaves ~640M for InnoDB overhead, Aria, per-connection buffers, etc.
+#     (at ~70% a 32 GB server's MariaDB reached its cap after ~2 months up
+#     and was OOM-killed)
+# ─────────────────────────────────────────────────────────────────────────
+innodb_buffer_pool_size      = 384M
+innodb_log_file_size         = 128M
+innodb_log_buffer_size       = 16M
+innodb_flush_log_at_trx_commit = 1         # strict durability for orders/payments
+innodb_flush_method          = O_DIRECT    # avoid double-buffering on SSD
+innodb_flush_neighbors       = 0
+innodb_io_capacity           = 1000
+innodb_io_capacity_max       = 2000
+
+# ── Threads — 0.6 vCPU container, keep I/O threads small ─────────────────────
+innodb_read_io_threads       = 2
+innodb_write_io_threads      = 2
+
+# ── Connections & per-connection memory ───────────────────────────────────────
+# PHP-FPM max_children = 6, so 40 leaves room for queue workers, cron,
+# CLI tools and phpMyAdmin without blowing per-connection memory.
+max_connections              = 40
+max_allowed_packet           = 128M
+
+# Per-connection buffers — keep conservative for 1G cap
+tmp_table_size               = 32M
+max_heap_table_size          = 32M
+sort_buffer_size             = 2M
+join_buffer_size             = 2M
+read_buffer_size             = 1M
+read_rnd_buffer_size         = 2M
+
+# ── Table cache & file limits (aligns with container ulimits) ─────────────────
+table_open_cache             = 1000
+table_definition_cache       = 800
+open_files_limit             = 262144     # matches docker-compose ulimit
+
+# ── Startup warmup & persistence ──────────────────────────────────────────────
+innodb_buffer_pool_load_at_startup  = 1
+innodb_buffer_pool_dump_at_shutdown = 1
+innodb_buffer_pool_dump_pct         = 50
+
+# ── General engine defaults ───────────────────────────────────────────────────
+innodb_file_per_table        = 1
+innodb_adaptive_hash_index   = ON
+
+# ── Binary logging (disabled; you’re not replicating here) ────────────────────
+skip-log-bin
+# If you later enable binlog/replication, consider:
+# binlog_format=ROW
+# sync_binlog=1
+
+# ── Character set & SQL modes ────────────────────────────────────────────────
+character-set-server         = utf8mb4
+collation-server             = utf8mb4_unicode_ci
+skip-name-resolve
+sql_mode = STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+
+# ── Query cache (disabled on 10.6; keep explicit off) ─────────────────────────
+query_cache_type             = 0
+query_cache_size             = 0
+
+# ── Temp / misc ───────────────────────────────────────────────────────────────
+tmpdir                       = /tmp
+performance_schema           = OFF        # saves ~200–400M on a small host
+innodb_print_all_deadlocks   = ON
+
+# ── Aria (used internally by MariaDB) ─────────────────────────────────────────
+aria_pagecache_buffer_size   = 32M
+aria_sort_buffer_size        = 16M
+
+# ── Slow query log: over 2 s, with plan details, in the data volume ───────────
+slow_query_log               = 1
+slow_query_log_file          = /var/lib/mysql/slow.log
+long_query_time              = 2
+log_slow_verbosity           = query_plan
+
+# ── SSL disabled per your setup ───────────────────────────────────────────────
+ssl                          = 0
+skip_ssl
+
+[client]
+ssl=0

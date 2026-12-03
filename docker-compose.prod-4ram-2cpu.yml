@@ -1,0 +1,129 @@
+services:
+  apache:
+    build:
+      context: ./apache
+      args:
+        APACHE_RELOAD_SECRET: ${APACHE_RELOAD_SECRET}
+        SERVER: 4ram-2cpu
+        PETE_ENVIRONMENT: ${PETE_ENVIRONMENT}
+    restart: always
+    volumes:
+      - wp_data:/var/www/html
+      - apache_sites_available:/etc/apache2/sites-available
+      - apache_sites_enabled:/etc/apache2/sites-enabled
+      - pma_data:/usr/src/phpmyadmin:ro
+      - ssl_data:/etc/letsencrypt
+      - apache_logs:/var/log/apache2
+    environment:
+      APACHE_RELOAD_SECRET: ${APACHE_RELOAD_SECRET}
+      APACHE_RELOAD_URL: ${APACHE_RELOAD_URL}
+      APACHE_CERTBOT_URL: ${APACHE_CERTBOT_URL}
+      LOGROTATE_INTERVAL: 43200
+    ports:
+      - "80:80"
+      - "443:443"
+    networks:
+      default:
+        aliases:
+          - demo1.deploypete.com
+    mem_limit: 640m
+    mem_reservation: 384m
+    cpus: "0.5"
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+      nproc:  8192
+  php:
+    build:
+      context: ./php
+      args:
+        PETE_ENVIRONMENT: "${PETE_ENVIRONMENT}"
+        PHP_VERSION: "${PHP_VERSION}"
+        SERVER: 4ram-2cpu
+    restart: always
+    depends_on:                # ← php waits for apache, db, redis
+      - apache
+      - db
+      - redis
+    expose:
+      - "9000"
+    volumes:
+      - wp_data:/var/www/html
+      - ssh_data:/var/www/.ssh
+      - ssh_data:/root/.ssh
+      - apache_sites_available:/etc/apache2/sites-available
+      - apache_sites_enabled:/etc/apache2/sites-enabled
+      - pma_data:/usr/src/phpmyadmin
+      - ssl_data:/etc/letsencrypt
+      - apache_logs:/var/log/apache2
+    env_file: .env
+    environment:
+      WORDPRESS_DB_HOST: db:3306
+      PETE_DB_NAME: ${PETE_DB_NAME}
+      PETE_DB_USER: ${PETE_DB_USER}
+      PETE_DB_PASSWORD: ${PETE_DB_PASS}
+      PETE_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      PETE_ENVIRONMENT: ${PETE_ENVIRONMENT}
+      APACHE_RELOAD_SECRET: ${APACHE_RELOAD_SECRET}
+      APACHE_RELOAD_URL: ${APACHE_RELOAD_URL}
+      APACHE_CERTBOT_URL: ${APACHE_CERTBOT_URL}
+      REDIS_HOST: redis
+      PHP_VERSION: 8.2
+    mem_limit: 1280m
+    mem_reservation: 896m
+    cpus: "1.2"
+    ulimits:
+      nofile:
+        soft: 131072
+        hard: 131072
+      nproc:  8192
+  db:
+    build:
+      context: ./db
+      args:
+        SERVER: 4ram-2cpu
+    restart: always
+    stop_grace_period: 2m      # let InnoDB flush and shut down cleanly (Docker's default: 10 s, then SIGKILL)
+    volumes:
+      - db_data:/var/lib/mysql
+    env_file: .env
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    mem_limit: 1024m
+    mem_reservation: 768m
+    cpus: "0.6"
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+      nproc: 16384
+      memlock:
+        soft: -1
+        hard: -1
+  redis:
+      image: redis:7-alpine
+      restart: always
+      mem_limit: 128m
+      cpus: "0.1"
+      command: >
+        redis-server
+        --maxmemory 96mb
+        --maxmemory-policy allkeys-lfu
+        --appendonly no
+        --save ""
+        --tcp-keepalive 60
+      ulimits:
+        nofile:
+          soft: 65536
+          hard: 65536
+
+volumes:
+  wp_data:
+  db_data:
+  ssh_data:
+  apache_sites_available:
+  apache_sites_enabled:
+  pma_data:
+  ssl_data:
+  apache_logs:
