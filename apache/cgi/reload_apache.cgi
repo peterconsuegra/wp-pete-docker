@@ -14,6 +14,11 @@ if [ "$HTTP_X_RELOAD_SECRET" != "$SECRET" ]; then
   exit 0
 fi
 
-# graceful reload (keeps current connections)
-sudo /usr/sbin/apachectl -k graceful
-echo "Reloaded"
+# graceful reload (keeps current connections). A config with a syntax error
+# is not loaded (Apache keeps the running config): say so, so that Pete Panel
+# reports the failure and can undo the change that caused it (stack 1.3).
+if sudo /usr/sbin/apachectl -k graceful >/dev/null 2>&1; then
+  echo "Reloaded"
+else
+  echo "Reload failed: Apache rejected the new configuration (apachectl configtest)"
+fi
