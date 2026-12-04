@@ -38,6 +38,16 @@ if command -v logrotate >/dev/null 2>&1; then
   ) &
 fi
 
+# Clear runtime files left by the previous run of this container. A host
+# reboot or `docker restart` reuses the container (pete-panel.service starts
+# the stack with --no-recreate), so /var/run/apache2 still holds the old pid
+# file and mod_cgid socket. Apache gets the same PID again (19), mod_cgid
+# cannot bind socks/cgisock.<pid> ("Address already in use", AH01243 then
+# AH01238), and every CGI answers 503: internal-reload (new vhosts never
+# load), internal-certbot (SSL) and modsecurity-status. Nothing of Apache
+# runs in this container yet, so these files are always stale here.
+rm -f /var/run/apache2/apache2.pid /var/run/apache2/socks/cgisock.*
+
 exec apachectl -D FOREGROUND
 
 
