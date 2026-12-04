@@ -188,4 +188,10 @@ RUN mkdir -p /var/www/html && chown -R www-data:www-data /var/www/html
 COPY conf/wwwlog.logrotate /etc/logrotate.d/wwwlog
 RUN chmod 0644 /etc/logrotate.d/wwwlog
 
+# Stack version, reported by reload_apache.cgi in its X-Pete-Stack header so
+# Pete Panel can tell when this Docker stack needs `git pull` + a rebuild.
+# Bump it whenever a stack fix must reach existing servers.
+COPY STACK_VERSION /etc/pete-stack-version
+RUN chmod 0644 /etc/pete-stack-version
+
 CMD ["/usr/local/bin/start.sh"]
