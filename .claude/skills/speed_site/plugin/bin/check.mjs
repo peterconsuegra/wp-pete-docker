@@ -5,8 +5,16 @@
 // copy that fits the screen, held-back tags idle until the first interaction and then all run, no
 // console errors. Ends with "page speed checks ok".
 import path from 'node:path';
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-const { chromium } = await import(path.join(PW, 'index.mjs'));
+import { createRequire } from 'node:module';
+import { pathToFileURL } from 'node:url';
+
+// Playwright: from PLAYWRIGHT_DIR if it is set, else wherever Node finds it for the current folder.
+let playwright = process.env.PLAYWRIGHT_DIR;
+try { playwright ||= path.dirname(createRequire(path.join(process.cwd(), 'here.js')).resolve('playwright/package.json')); } catch {
+  console.error('Playwright is not installed: npm install playwright && npx playwright install chromium\nor set PLAYWRIGHT_DIR to a node_modules/playwright folder.');
+  process.exit(1);
+}
+const { chromium } = await import(pathToFileURL(path.join(playwright, 'index.mjs')));
 const [site, ...rest] = process.argv.slice(2);
 if (!site) { console.log('usage: node bin/check.mjs <site> [path ...]'); process.exit(1); }
 const paths = rest.length ? rest : ['/'];

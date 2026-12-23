@@ -4,8 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-export const { chromium } = await import(path.join(PW, 'index.mjs'));
+export { chromium } from '../playwright.mjs';
 
 // Trackers and chat widgets: aborted on both sides, so they never count as differences or errors.
 export const TRACKERS = /googletagmanager|google-analytics|facebook\.(net|com)|connect\.facebook|tiktok|clarity\.ms|hotjar|doubleclick|wati\.io|analytics\.|pixel\.|chatway|tawk\.to|intercom/;

@@ -10,8 +10,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-const { chromium } = await import(path.join(PW, 'index.mjs'));
+import { chromium } from '../playwright.mjs';
 const [mode, src, page, w, out, ...ys] = process.argv.slice(2);
 if (!['design', 'site'].includes(mode) || !ys.length) {
 	console.log('usage: scrollshots.mjs design|site <export_dir|lp_key> <screen|url> <width> <out_prefix> <y>...');

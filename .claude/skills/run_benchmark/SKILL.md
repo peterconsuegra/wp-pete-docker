@@ -18,7 +18,8 @@ say so and require explicit confirmation naming the site.
 ## Arguments
 
 - `SITE_URL` (required) — e.g. `staging.deploypete.com`. Domain → `DOMAIN`.
-- `SSH_HOST` (optional) — defaults to `root@DOMAIN`. SSH key auth only. Beware stale
+- `SSH_HOST` (optional) — `user@host`. When it is missing, ask which SSH user to connect
+  as; never assume root. SSH key auth only. Beware stale
   `~/.ssh/config` entries (a wrong `Port` line shows as connection-refused — try `-p 22`
   explicitly before declaring the host unreachable).
 

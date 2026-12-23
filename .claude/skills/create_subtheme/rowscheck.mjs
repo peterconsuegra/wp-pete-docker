@@ -7,9 +7,7 @@
 //   - a row with data-autoplay moves within 3.6 s once centred, with the mouse resting in the middle
 //     of the screen (the way a visitor looks at it).
 // Prints one line per row and FAIL lines for what breaks those rules.
-import path from 'node:path';
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-const { chromium } = await import(path.join(PW, 'index.mjs'));
+import { chromium } from '../playwright.mjs';
 const [base, lp] = process.argv.slice(2);
 if (!base || !lp) { console.log('Usage: node rowscheck.mjs <site_url> <lp_key>'); process.exit(1); }
 const TRACKERS = /googletagmanager|google-analytics|facebook\.(net|com)|tiktok|analytics\.|clarity\.ms|hotjar|doubleclick|wati\.io/;

@@ -7,8 +7,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-const { chromium } = await import(path.join(PW, 'index.mjs'));
+import { chromium } from '../playwright.mjs';
 const [mode, src, outDir, name, preUrl] = process.argv.slice(2);
 fs.mkdirSync(outDir, { recursive: true });
 const TRACKERS = /googletagmanager|google-analytics|facebook\.(net|com)|tiktok|analytics\.|clarity\.ms|hotjar|doubleclick|wati\.io|connect\.facebook/;

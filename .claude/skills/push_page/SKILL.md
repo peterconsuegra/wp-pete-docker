@@ -21,16 +21,16 @@ stop — pushing the theme is a separate, deliberate act.
   `wp option get page_on_front` → `wp post get <ID> --field=post_name`).
 - `DEST_URL` (required) — remote target. Domain → `DEST_DOMAIN`; path → `DEST_SLUG`
   (empty path = reuse `SRC_SLUG`).
-- `SSH_HOST` (optional) — defaults to `root@DEST_DOMAIN`. The user confirmed SSH key auth
-  works from this Mac; never handle passwords. If the connection fails, ask for the right
-  host/user instead of retrying blindly.
+- `SSH_HOST` (optional) — `user@host`. When it is missing, ask which SSH user to connect as;
+  never assume root. SSH key auth only; never handle passwords. If the connection fails, ask for
+  the right host/user instead of retrying blindly.
 
 Derive — never ask:
 - Local site folder: `SRC_DOMAIN` minus dots under `/var/www/html/`
   (`deploypete.petelocal.net` → `/var/www/html/deploypetepetelocalnet`).
 - Remote site folder: same convention from `DEST_DOMAIN`.
 - Local container: `wp-pete-docker-php-1`. Remote container: `pete-panel-php-1`.
-- Backup dir: `/Users/pedroconsuegra/Sites/push_page_backups/` (create if missing).
+- Backup dir: `$PETE_PUSH_PAGE_DIR` or, when it is not set, `~/PetePanel/push_page/` (create if missing).
 
 WP-CLI invocations:
 - Local: `docker exec -u www-data -w /var/www/html/<SRC_FOLDER> wp-pete-docker-php-1 wp <cmd>`
@@ -52,7 +52,7 @@ WP-CLI invocations:
 
 4. **Backup the target (always, before any write).** If a page with `DEST_SLUG` exists
    remotely, save its current `post_content` to
-   `push_page_backups/<DEST_DOMAIN>-<DEST_SLUG>-<timestamp>.html` locally, and note its
+   `<backup dir>/<DEST_DOMAIN>-<DEST_SLUG>-<timestamp>.html` locally, and note its
    post ID. This makes every push reversible.
 
 5. **Confirm (always).** Get a yes before writing. If the target page exists, say what will be

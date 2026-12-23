@@ -26,7 +26,7 @@ Derive:
 - Container: `wp-pete-docker-php-1` (local dev). Read files with
   `docker exec wp-pete-docker-php-1 cat <file>`. Prefer reading whole files for context over
   grepping single lines once a file is implicated.
-- Report dir: `/Users/pedroconsuegra/Sites/plugin_audits/` (create if missing). Write the
+- Report dir: `$PETE_PLUGIN_AUDIT_DIR` or, when it is not set, `~/PetePanel/plugin_audit/` (create if missing). Write the
   final report to `<report-dir>/<plugin-name>-<timestamp>.md`.
 
 ## Procedure

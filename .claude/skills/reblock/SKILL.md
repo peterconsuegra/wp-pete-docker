@@ -23,7 +23,7 @@ Two URLs (ask compactly for anything missing):
   - **domain** → `LOCAL_URL`, the Pete Panel site (strip scheme and trailing slash)
   - **path** → `DEST_PAGE`: empty or `/` = front page; a slug like `/golf-test` = publish at
     that page, leaving the existing front page untouched
-- `EXPORT_DIR` — default `/Users/pedroconsuegra/Sites/cloned-themes/`
+- `EXPORT_DIR` — default `$PETE_THEMES_DIR` or, when it is not set, `~/PetePanel/reblock/`
 
 Derive — never ask:
 - `SITE_FOLDER` — Pete Panel convention: the DEST_URL domain minus the dots, under

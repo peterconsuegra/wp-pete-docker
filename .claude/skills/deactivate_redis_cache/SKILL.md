@@ -14,7 +14,8 @@ caching layers (WP Fastest Cache stays as-is).
 ## Arguments
 
 - `SITE_URL` (required) — e.g. `staging.deploypete.com`. Domain → `DOMAIN`.
-- `SSH_HOST` (optional) — defaults to `root@DOMAIN`. SSH key auth only; try `-p 22`
+- `SSH_HOST` (optional) — `user@host`. When it is missing, ask which SSH user to connect
+  as; never assume root. SSH key auth only; try `-p 22`
   explicitly if a stale `~/.ssh/config` port refuses.
 
 Derive — never ask:

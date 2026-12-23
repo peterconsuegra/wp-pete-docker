@@ -15,7 +15,7 @@ Keep it to these — ask for nothing else:
 - `LOCAL_URL` (required) — the site's domain as declared in Pete Panel, no scheme
   (e.g. `golfnow1.petelocal.net`); used for the Apache render check. If the user pastes a
   full URL, strip the scheme and any trailing slash.
-- `EXPORT_DIR` — default `/Users/pedroconsuegra/Sites/cloned-themes/`
+- `EXPORT_DIR` — default `$PETE_THEMES_DIR` or, when it is not set, `~/PetePanel/retheme/`
 - `DESIGN_BRIEF` — optional freeform; if thin, the design gate (rule 2) fires
 
 Derive — never ask:

@@ -17,7 +17,8 @@ plugins, do not touch other sites, do not change the Redis server config.
 
 - `SITE_URL` (required) — the production site, e.g. `staging.deploypete.com`.
   Domain → `DOMAIN`; strip any path/scheme.
-- `SSH_HOST` (optional) — defaults to `root@DOMAIN`. SSH key auth only; never handle
+- `SSH_HOST` (optional) — `user@host`. When it is missing, ask which SSH user to connect
+  as; never assume root. SSH key auth only; never handle
   passwords. If the connection fails, ask for the right host instead of retrying blindly.
 
 Derive — never ask:

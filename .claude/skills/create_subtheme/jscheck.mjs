@@ -1,9 +1,7 @@
 // Console errors and failed requests on a variant's screens (dev), plus the header menu.
 // Usage: node jscheck.mjs <site_url> <lp_key> [screens|pages|all]   (default all)
 //   screens: home, product, cart (adds a pack), checkout; pages: the menu's pages and a blog post.
-import path from 'node:path';
-const PW = process.env.PLAYWRIGHT_DIR || '/Users/pedroconsuegra/Sites/projects/ozone-design-system/.ds-sync/node_modules/playwright';
-const { chromium } = await import(path.join(PW, 'index.mjs'));
+import { chromium } from '../playwright.mjs';
 const [base, lp, which = 'all'] = process.argv.slice(2);
 const TRACKERS = /googletagmanager|google-analytics|facebook\.(net|com)|tiktok|analytics\.|clarity\.ms|hotjar|doubleclick|wati\.io/;
 const browser = await chromium.launch();

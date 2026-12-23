@@ -20,9 +20,9 @@ lp1 is the current design and never gets a folder. Built and refined with Pedro 
 
 ## Where things live
 
-- Theme source: git worktree `/Users/pedroconsuegra/Sites/projects/saveaplaya-blocks-theme-lp`,
+- Theme source: git worktree `~/Sites/projects/saveaplaya-blocks-theme-lp`,
   branch `lp-variants` (repo `peterconsuegra/saveaplaya-blocks-theme`). Never edit or switch the
-  main working copy `/Users/pedroconsuegra/Sites/projects/saveaplaya-blocks-theme` (other work uses
+  main working copy `~/Sites/projects/saveaplaya-blocks-theme` (other work uses
   it). If the worktree is gone: `git -C …/saveaplaya-blocks-theme worktree add ../saveaplaya-blocks-theme-lp lp-variants`.
 - Engine: `inc/lp-variants.php` (resolver, cookie, routing, assets, helpers) + `templates/lp-variant.html`.
 - Shared: `variants/_shared/`: fonts; `lp.css` (base, `lp-m` / `lp-d`, `--lp-*` brand values);
@@ -260,5 +260,5 @@ it). Never replace the form: validation, gateways, fragments and tracking hooks 
   remove the constant without asking.
 - Saving published posts from a script: back up first and define `WP_IMPORTING` so WordPress does
   not schedule pingbacks or update pings (see
-  `/Users/pedroconsuegra/Sites/projects/wp-pete-docker/briefs/saveaplaya-posts-cleanup/clean-emoji.php`).
+  `briefs/saveaplaya-posts-cleanup/clean-emoji.php`).
 - Add-to-cart tests are safe: the TikTok and GA4 plugins send server events only from their live hosts.
