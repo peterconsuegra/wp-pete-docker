@@ -80,6 +80,17 @@ Then run a field-tested workflow:
 
 ---
 
+## Changes to production need your approval
+
+`.claude/settings.json` adds a hook to Claude Code in this folder: before a command that uses `ssh`, `scp`, `sftp` or `rsync` to another server runs, you see it and approve it. In permission modes that may not ask you (bypass permissions, plan, don't ask), the command is refused and Claude gives it to you to run yourself. Work in the local containers and a short list of read-only remote checks run without asking.
+
+- **Limits.** The hook sees the commands Claude Code runs in its shell. It does not cover other AI agents, your own terminal, browser or MCP tools, or a script that calls `ssh` inside the file. Production access is still yours to protect: use a separate SSH user, not root, and a key with a passphrase.
+- **A check you run often.** Write the exact command, one per line, in `.claude/hooks/remote-reads.local.txt` (ignored by Git) and it no longer asks. Anything on that list runs without approval, so keep it to commands that only read.
+- **Needs** Python 3, which comes with Apple's command line tools (`xcode-select --install`).
+- **Tests:** `python3 .claude/hooks/test_remote_writes.py`
+
+---
+
 ## Docker cheat-sheet
 
 Run these from the project folder (`wp-pete-docker`).

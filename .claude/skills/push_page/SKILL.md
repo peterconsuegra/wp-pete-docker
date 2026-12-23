@@ -55,9 +55,9 @@ WP-CLI invocations:
    `push_page_backups/<DEST_DOMAIN>-<DEST_SLUG>-<timestamp>.html` locally, and note its
    post ID. This makes every push reversible.
 
-5. **Confirm overwrite.** If the target page exists, tell the user what will be replaced
-   (target URL + backup file path) and get a yes before writing. A brand-new page needs no
-   confirmation.
+5. **Confirm (always).** Get a yes before writing. If the target page exists, say what will be
+   replaced (target URL + backup file path). If it is new, say that it will be public at the target
+   URL as soon as it is created, with its title and the number of media files.
 
 6. **Push content.** Existing page:
    `cat content.html | ssh <SSH_HOST> "docker exec -i -u www-data -w <dir> pete-panel-php-1 wp post update <ID> - --post_title=..."`
@@ -93,7 +93,8 @@ WP-CLI invocations:
 3. **No secrets in commands or output.** SSH key auth only; never echo tokens, never pass
    DB credentials; production DB creds never leave the server.
 4. **Backup before overwrite is non-negotiable** — it's what makes step 5's confirmation
-   honest.
+   honest. Remote writes also stop at the approval hook (`.claude/hooks/remote_writes.py`): that is
+   expected; never look for a way around it.
 5. **Domain rewrite covers both schemes.** Dev is `http://`, prod is `https://`; missing
    the `http://` variant leaves mixed-content image URLs that browsers block.
 6. **Escape/quote titles** when passing `--post_title` through ssh + docker exec (two

@@ -195,3 +195,9 @@ Pete/trash/
 *.mp3
 *.wav
 *.flac
+
+# =========================
+# Claude Code (this machine only)
+# =========================
+.claude/settings.local.json
+.claude/hooks/remote-reads.local.txt
