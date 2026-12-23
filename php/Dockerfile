@@ -113,16 +113,20 @@ COPY ${SERVER}/www.conf /usr/local/etc/php-fpm.d/www.conf
 # ────────────── 5. Pete configs & helper scripts ─────────
 COPY git/.gitconfig              /root/.gitconfig
 COPY pete_install.sh /usr/local/bin/pete_install.sh
-RUN chmod +x /usr/local/bin/pete_install.sh \
- && chown www-data:www-data /usr/local/bin/pete_install.sh \
+RUN chmod 0755 /usr/local/bin/pete_install.sh \
  && apt-get update && apt-get install -y --no-install-recommends dos2unix && rm -rf /var/lib/apt/lists/* \
  && dos2unix /usr/local/bin/pete_install.sh || true
 
-# sudo rules, pma template, etc. (same as before)
+# The only thing www-data may do as root: read and trim the firewall's log. www-data runs every
+# site and owns the web root, so a rule for anything in there (Pete's scripts, git, …) would give
+# root to whoever breaks into one site.
+COPY pete-modsec-log /usr/local/sbin/pete-modsec-log
 RUN mkdir -p /etc/sudoers.d /var/www/.ssh /data/wwwlog && \
-    printf '%s\n' \
-     'www-data ALL=(ALL) NOPASSWD: /usr/bin/git, /etc/init.d/apache2 reload, /usr/bin/update-alternatives, /var/www/html/Pete/scripts/*, /usr/bin/docker exec wp-pete-docker-apache-1 apachectl -k graceful' > /etc/sudoers.d/www-data && \
+    chown root:root /usr/local/sbin/pete-modsec-log && \
+    chmod 0755 /usr/local/sbin/pete-modsec-log && \
+    echo 'www-data ALL=(root) NOPASSWD: /usr/local/sbin/pete-modsec-log' > /etc/sudoers.d/www-data && \
     chmod 440 /etc/sudoers.d/www-data && \
+    visudo -cf /etc/sudoers.d/www-data && \
     chown -R www-data:www-data /var/www
 
 COPY phpmyadmin/config.inc.php.custom /opt/pma-config/
@@ -148,7 +152,7 @@ COPY cron/pete-panel.cron /etc/cron.d/pete-panel
 RUN chmod 0644 /etc/cron.d/pete-panel
 
 COPY install-cron.sh /usr/local/bin/install-cron.sh
-RUN chmod +x /usr/local/bin/install-cron.sh
+RUN chmod 0755 /usr/local/bin/install-cron.sh
 
 # ────────────── 7. Runtime defaults ──────────────────────────────────
 WORKDIR /var/www/html

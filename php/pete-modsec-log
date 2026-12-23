@@ -1,0 +1,72 @@
+#!/bin/bash
+# The only command www-data may run as root in this container (/etc/sudoers.d/www-data).
+#
+#   pete-modsec-log print                  the firewall's audit log, to standard output
+#   pete-modsec-log truncate lines NUMBER  keep only its last NUMBER lines
+#   pete-modsec-log truncate bytes NUMBER  keep only its last NUMBER bytes
+#
+# Pete Panel (scripts/print_security_report.sh, scripts/truncate_modsec_log.sh) calls it. Whoever
+# gets www-data can call it too, so it takes no path: a new option must not let the caller choose
+# a file, a command or an unlimited size. It is owned by root and lives in the image, out of
+# reach of the web root.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+umask 077
+
+LOG=/var/log/apache2/modsec_audit.log
+LOCK=/run/pete-modsec-log.lock
+MAX=1000000000
+
+usage() {
+	echo "Usage: pete-modsec-log print | truncate lines NUMBER | truncate bytes NUMBER" >&2
+	exit 64
+}
+
+# www-data owns the log's folder and could put a link to another file in its place. Open the log
+# once, then check what was really opened; everything below uses that open file, not its name.
+open_log() {
+	exec 3<"$LOG"
+	if [[ "$(readlink /proc/self/fd/3)" != "$LOG" || "$(stat -L -c '%F %h' /proc/self/fd/3)" != "regular"*"file 1" ]]; then
+		echo "$LOG is not a plain file." >&2
+		exit 1
+	fi
+}
+
+if [[ ! -f "$LOG" || -L "$LOG" ]]; then
+	echo "Log not found: $LOG" >&2
+	exit 1
+fi
+
+case "${1:-}" in
+print)
+	[[ $# -eq 1 ]] || usage
+	open_log
+	cat <&3
+	;;
+truncate)
+	[[ $# -eq 3 && "$3" =~ ^[0-9]{1,10}$ ]] || usage
+	number=$((10#$3))
+	((number <= MAX)) || usage
+	case "$2" in
+	lines) flag=-n ;;
+	bytes) flag=-c ;;
+	*) usage ;;
+	esac
+
+	exec 9>"$LOCK"
+	flock -n 9 || {
+		echo "Another truncate is in progress"
+		exit 0
+	}
+	open_log
+	kept=$(mktemp)
+	trap 'rm -f "$kept"' EXIT
+	tail "$flag" "$number" <&3 >"$kept"
+	# Same file, new content: Apache keeps it open and goes on writing to it.
+	cat "$kept" >/proc/self/fd/3
+	echo "Truncated $LOG."
+	;;
+*)
+	usage
+	;;
+esac

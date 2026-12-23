@@ -124,6 +124,7 @@ SQL
 
   # Mark as installed
   chown -R www-data:www-data /var/www/html/Pete 
+  rm -f /var/www/html/.installed   # www-data may have left a link there
   echo "done" > /var/www/html/.installed
   echo "#######################################"
   echo "WordPress Pete installation completed"
@@ -136,90 +137,63 @@ echo "#######################################"
 echo "Launching Pete Panel..."
 echo "#######################################"
 
+# This script runs as root, and the web root and ~/.ssh belong to www-data. So everything that
+# runs code from there, or writes there, runs as www-data: as root it would do what a file
+# left there by a hacked site says.
+as_www_data() {
+  runuser -u www-data -- env HOME=/var/www "$@"
+}
+
 # SSH key (for private repos, if needed)
-SSH_USER="www-data"
-SSH_HOME="$(getent passwd ${SSH_USER} | cut -d: -f6 || echo /var/www)"
-SSH_DIR="${SSH_HOME}/.ssh"
+SSH_DIR="/var/www/.ssh"
+install -d -m 700 -o www-data -g www-data "${SSH_DIR}"
+chown -R www-data:www-data "${SSH_DIR}"
 
-# Create ~/.ssh with correct perms/owner
-install -d -m 700 -o "${SSH_USER}" -g "${SSH_USER}" "${SSH_DIR}"
+as_www_data sh -c '
+  cd "$HOME/.ssh" || exit 1
 
-# Prefer ed25519; fall back to rsa if needed. Only generate if none exists.
-if [ ! -f "${SSH_DIR}/id_ed25519.pub" ] && [ ! -f "${SSH_DIR}/id_rsa.pub" ]; then
-  # Try ed25519 first
-  if sudo -u "${SSH_USER}" ssh-keygen -t ed25519 -N "" \
-        -C "www-data@$(hostname -f 2>/dev/null || hostname)" \
-        -f "${SSH_DIR}/id_ed25519" >/dev/null 2>&1; then
-    :
-  else
-    # ed25519 might be unavailable on very old images; use rsa as fallback
-    sudo -u "${SSH_USER}" ssh-keygen -t rsa -b 4096 -N "" \
-        -C "www-data@$(hostname -f 2>/dev/null || hostname)" \
-        -f "${SSH_DIR}/id_rsa" >/dev/null 2>&1
+  # Prefer ed25519; fall back to rsa if needed. Only generate if none exists.
+  if [ ! -f id_ed25519.pub ] && [ ! -f id_rsa.pub ]; then
+    name="www-data@$(hostname -f 2>/dev/null || hostname)"
+    ssh-keygen -t ed25519 -N "" -C "$name" -f id_ed25519 >/dev/null 2>&1 ||
+      ssh-keygen -t rsa -b 4096 -N "" -C "$name" -f id_rsa >/dev/null 2>&1
   fi
-fi
 
-# Preload known_hosts to avoid interactive prompts on first git fetch/clone
-# (add the hosts you use—Bitbucket/GitHub shown here)
-for host in github.com bitbucket.org; do
-  if ! sudo -u "${SSH_USER}" sh -lc "ssh-keygen -F ${host} >/dev/null"; then
-    ssh-keyscan -T 5 "${host}" >> "${SSH_DIR}/known_hosts" 2>/dev/null || true
-  fi
-done
+  # Preload known_hosts to avoid interactive prompts on first git fetch/clone
+  # (add the hosts you use—Bitbucket/GitHub shown here)
+  for host in github.com bitbucket.org; do
+    ssh-keygen -F "$host" >/dev/null 2>&1 || ssh-keyscan -T 5 "$host" >> known_hosts 2>/dev/null
+  done
 
-# Tighten permissions (SSH is strict)
-chmod 700 "${SSH_DIR}"
-chmod 600 "${SSH_DIR}"/id_* 2>/dev/null || true
-chmod 644 "${SSH_DIR}"/id_*.pub "${SSH_DIR}/known_hosts" 2>/dev/null || true
-chown -R "${SSH_USER}:${SSH_USER}" "${SSH_DIR}"
+  # Tighten permissions (SSH is strict)
+  chmod 600 id_ed25519 id_rsa 2>/dev/null
+  chmod 644 id_ed25519.pub id_rsa.pub known_hosts 2>/dev/null
+  true
+' || echo "Could not prepare ${SSH_DIR}"
 
+# root uses the same keys: every docker-compose file mounts the same volume on /root/.ssh.
 
 ###############################################################################
-# Root user SSH key (useful for admin/one-off git or sftp tasks)
-###############################################################################
-ROOT_SSH_DIR="/root/.ssh"
-install -d -m 700 "${ROOT_SSH_DIR}"
 
-# Generate a key only if none exist yet (prefer ed25519; fallback to rsa)
-if [ ! -f "${ROOT_SSH_DIR}/id_ed25519.pub" ] && [ ! -f "${ROOT_SSH_DIR}/id_rsa.pub" ]; then
-  if ssh-keygen -t ed25519 -N "" \
-        -C "root@$(hostname -f 2>/dev/null || hostname)" \
-        -f "${ROOT_SSH_DIR}/id_ed25519" >/dev/null 2>&1; then
-    :
-  else
-    ssh-keygen -t rsa -b 4096 -N "" \
-        -C "root@$(hostname -f 2>/dev/null || hostname)" \
-        -f "${ROOT_SSH_DIR}/id_rsa" >/dev/null 2>&1
-  fi
-fi
-
-# Preload known_hosts (avoids prompts on first clone/fetch)
-for host in github.com bitbucket.org; do
-  if ! ssh-keygen -F "${host}" >/dev/null 2>&1; then
-    ssh-keyscan -T 5 "${host}" >> "${ROOT_SSH_DIR}/known_hosts" 2>/dev/null || true
-  fi
-done
-
-# Strict permissions for SSH
-chmod 700 "${ROOT_SSH_DIR}"
-chmod 600 "${ROOT_SSH_DIR}"/id_* 2>/dev/null || true
-chmod 644 "${ROOT_SSH_DIR}"/id_*.pub "${ROOT_SSH_DIR}/known_hosts" 2>/dev/null || true
-
-echo "Root SSH public key(s):"
-ls -1 "${ROOT_SSH_DIR}"/id_*.pub 2>/dev/null || true
-###############################################################################
+# Turn ModSecurity on or off. Apache may still be starting; the secret goes through standard
+# input because the process list shows arguments.
+modsecurity() {
+  printf 'X-Reload-Secret: %s\n' "${APACHE_RELOAD_SECRET}" |
+    curl -s --retry 15 --retry-delay 2 --retry-connrefused -H @- "http://apache/modsecurity-status?sw=$1" ||
+    echo "Could not switch ModSecurity $1: Apache did not answer"
+}
 
 #domain_template for development
-pete_environment=${PETE_ENVIRONMENT}
-if [ "$pete_environment" = "development" ]; then
-  cd /var/www/html/Pete && php artisan addoption --option_name=domain_template --option_value=petelocal.net
-  cd /var/www/html/Pete && php artisan addoption --option_name=environment --option_value=development
-  cd /var/www/html/Pete/scripts && sudo ./toggle_security.sh -v $APACHE_RELOAD_SECRET -s off -k active
-  cd /var/www/html/Pete && php artisan addoption --option_name=security_status --option_value=off
+cd /var/www/html/Pete
+if [ "${PETE_ENVIRONMENT}" = "development" ]; then
+  as_www_data php artisan addoption --option_name=domain_template --option_value=petelocal.net
+  as_www_data php artisan addoption --option_name=environment --option_value=development
+  modsecurity off
+  as_www_data php artisan addoption --option_name=security_status --option_value=off
 else
-  cd /var/www/html/Pete && php artisan addoption --option_name=environment --option_value=production
-  cd /var/www/html/Pete && php artisan addoption --option_name=security_status --option_value=on
-  cd /var/www/html/Pete/scripts && sudo ./toggle_security.sh -v $APACHE_RELOAD_SECRET -s on -k active
+  as_www_data php artisan addoption --option_name=environment --option_value=production
+  as_www_data php artisan addoption --option_name=security_status --option_value=on
+  modsecurity on
 fi
 
 ###############################################################################
